@@ -117,7 +117,14 @@
       if (!screen) return;
 
       const turnOn = screen.getAttribute("data-interactive") !== "true";
-      if (turnOn) lockAllFrames(); // only one frame unlocked at a time
+      if (turnOn) {
+        lockAllFrames(); // only one frame unlocked at a time
+        const frame = screen.querySelector("iframe");
+        if (frame) {
+          if (frame.loading === "lazy") frame.loading = "eager";
+          frame.focus();
+        }
+      }
       setInteractive(screen, interactBtn, turnOn);
       showToast(turnOn ? "Interactive sandbox unlocked" : "Sandbox locked for scrolling");
       return;

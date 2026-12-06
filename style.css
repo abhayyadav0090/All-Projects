@@ -566,6 +566,7 @@ input:focus-visible {
 /* Shimmer Skeleton while Iframe loads */
 .screen.is-loading::before {
   content: "Loading live sandbox...";
+  pointer-events: none;
   position: absolute;
   inset: 0;
   display: flex;
