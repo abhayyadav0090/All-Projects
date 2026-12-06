@@ -45,11 +45,11 @@
         <!-- Stats Summary -->
         <div class="metrics" aria-label="Portfolio metrics">
           <div class="metric">
-            <span class="metric-val" id="visible-count">10</span>
+            <span class="metric-val" id="visible-count">11</span>
             <span class="metric-key">Active Builds</span>
           </div>
           <div class="metric">
-            <span class="metric-val">6</span>
+            <span class="metric-val">7</span>
             <span class="metric-key">Live Sandboxes</span>
           </div>
           <div class="metric">
@@ -75,6 +75,7 @@
             <li><a href="#nutri-flex" data-target="nutri-flex"><span class="nav-num">08</span>Nutri-Flex</a></li>
             <li><a href="#aurora" data-target="aurora"><span class="nav-num">09</span>Aurora</a></li>
             <li><a href="#amulspray" data-target="amulspray"><span class="nav-num">10</span>AmulSpray</a></li>
+            <li><a href="#portfolio" data-target="portfolio"><span class="nav-num">11</span>Portfolio</a></li>
           </ul>
         </nav>
 
@@ -93,16 +94,16 @@
       <header class="toolbar" aria-label="Filter and search projects">
         <div class="filter-group" role="tablist" aria-label="Project categories">
           <button type="button" class="filter-btn active" data-filter="all" role="tab" aria-selected="true">
-            All <span class="badge-count">10</span>
+            All <span class="badge-count">11</span>
           </button>
           <button type="button" class="filter-btn" data-filter="fullstack" role="tab" aria-selected="false">
             Full-Stack &amp; JS <span class="badge-count">4</span>
           </button>
           <button type="button" class="filter-btn" data-filter="frontend" role="tab" aria-selected="false">
-            Frontend UI <span class="badge-count">6</span>
+            Frontend UI <span class="badge-count">7</span>
           </button>
           <button type="button" class="filter-btn" data-filter="sandbox" role="tab" aria-selected="false">
-            Live Iframe <span class="badge-count">6</span>
+            Live Iframe <span class="badge-count">7</span>
           </button>
         </div>
 
@@ -549,6 +550,50 @@
             <div class="links">
               <a class="open" href="https://abhayyadav0090.github.io/AmulSpray/" target="_blank" rel="noopener">Open Live &#8599;</a>
               <a class="code-link" href="https://github.com/abhayyadav0090/AmulSpray" target="_blank" rel="noopener">Source Code</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- 11. Main Portfolio (Live Interactive Sandbox) -->
+        <article
+          class="project"
+          id="portfolio"
+          data-category="frontend sandbox"
+          data-tags="html css javascript portfolio responsive">
+          <div class="preview">
+            <div class="browser-bar">
+              <div class="window-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+              <span class="address">abhayyadav0090.github.io/portfolio</span>
+              <div class="bar-actions">
+                <button type="button" class="bar-btn interact-toggle" aria-pressed="false" title="Unlock interactive iframe preview">
+                  Interact
+                </button>
+                <button type="button" class="bar-btn copy-url" data-url="https://abhayyadav0090.github.io/portfolio/">Copy</button>
+              </div>
+            </div>
+            <div class="screen is-loading" data-interactive="false">
+              <iframe
+                src="https://abhayyadav0090.github.io/portfolio/"
+                title="Main Portfolio live preview"
+                loading="lazy"
+                tabindex="-1"></iframe>
+              <a class="screen-overlay" href="https://abhayyadav0090.github.io/portfolio/" target="_blank" rel="noopener" aria-label="Open Main Portfolio in new tab"></a>
+            </div>
+          </div>
+          <div class="info">
+            <div class="info-head">
+              <h2>Portfolio</h2>
+              <span class="project-index">11 / LIVE</span>
+            </div>
+            <p>My primary developer portfolio featuring projects, certifications, Codolio dashboard, dark/light theme toggle, and coding profiles.</p>
+            <ul class="stack-list" aria-label="Technologies used">
+              <li><button type="button" class="stack-tag" data-tech="HTML">HTML</button></li>
+              <li><button type="button" class="stack-tag" data-tech="CSS">CSS</button></li>
+              <li><button type="button" class="stack-tag" data-tech="JavaScript">JavaScript</button></li>
+            </ul>
+            <div class="links">
+              <a class="open" href="https://abhayyadav0090.github.io/portfolio/" target="_blank" rel="noopener">Open Live &#8599;</a>
+              <a class="code-link" href="https://github.com/abhayyadav0090/portfolio" target="_blank" rel="noopener">Source Code</a>
             </div>
           </div>
         </article>
