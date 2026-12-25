@@ -175,6 +175,14 @@
     if (visibleCountEl) visibleCountEl.textContent = String(visibleCount);
     if (emptyState) emptyState.hidden = visibleCount > 0;
     if (clearBtn) clearBtn.hidden = activeCategory === "all" && !query;
+    projects.forEach((project) => {
+      if (!project.hidden) {
+        const rect = project.getBoundingClientRect();
+        if (rect.top < window.innerHeight * 0.95) {
+          project.classList.add("is-revealed");
+        }
+      }
+    });
   }
 
   filterBtns.forEach((btn) => {
@@ -266,23 +274,24 @@
 
   updateActiveOnScroll();
 
-  // ---------- 5. Theme + keyboard shortcuts ----------
+  // ---------- 5. Theme + keyboard shortcuts (Dark default) ----------
+  const THEME_KEY = "ay_portfolio_theme_v2";
   const themeMeta = document.querySelector('meta[name="theme-color"]');
-  const setTheme = (theme) => {
+  const setTheme = (theme, persist = false) => {
     root.setAttribute("data-theme", theme);
-    storage.set("ay_portfolio_theme", theme);
+    if (persist) storage.set(THEME_KEY, theme);
     if (themeMeta) {
-      themeMeta.setAttribute("content", theme === "dark" ? "#0c1310" : "#eef1ee");
+      themeMeta.setAttribute("content", theme === "dark" ? "#070a0f" : "#eef1ee");
     }
     const icon = themeToggle?.querySelector(".theme-icon");
     if (icon) icon.textContent = theme === "dark" ? "\u263E" : "\u2600";
   };
 
-  setTheme(storage.get("ay_portfolio_theme") || "light");
+  setTheme(storage.get(THEME_KEY) || "dark", false);
 
   const toggleTheme = () => {
     const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    setTheme(next);
+    setTheme(next, true);
     return next;
   };
 
@@ -303,22 +312,30 @@
     }
   });
 
-  // ---------- 6. Lively Motion: Reveal, Cursor Aura, Card Parallax, Stars & Back-to-Top ----------
+  // ---------- 6. Lively Motion: Progress Bar, Reveal, Spotlight & Cosmos ----------
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const finePointer = window.matchMedia("(pointer: fine)").matches;
   const backToTopBtn = document.getElementById("back-to-top");
+  const scrollProgressEl = document.getElementById("scroll-progress");
   const cursorAura = document.querySelector(".cursor-aura");
   const starCanvas = document.getElementById("ambient-stars");
 
-  // Back-to-top toggle
-  const syncBackToTop = () => {
-    if (!backToTopBtn) return;
-    const show = window.scrollY > 360;
-    backToTopBtn.hidden = false;
-    backToTopBtn.classList.toggle("is-visible", show);
+  // Back-to-top & top progress hairline
+  const syncScrollControls = () => {
+    const scrollTop = window.scrollY || 0;
+    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    if (scrollProgressEl) {
+      const ratio = maxScroll > 0 ? Math.max(0, Math.min(1, scrollTop / maxScroll)) : 0;
+      scrollProgressEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    }
+    if (backToTopBtn) {
+      backToTopBtn.hidden = false;
+      backToTopBtn.classList.toggle("is-visible", scrollTop > 360);
+    }
   };
-  window.addEventListener("scroll", syncBackToTop, { passive: true });
-  syncBackToTop();
+  window.addEventListener("scroll", syncScrollControls, { passive: true });
+  window.addEventListener("resize", syncScrollControls, { passive: true });
+  syncScrollControls();
   backToTopBtn?.addEventListener("click", () => {
     window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" });
   });
@@ -338,14 +355,14 @@
       { threshold: 0.08, rootMargin: "0px 0px -30px 0px" }
     );
     projects.forEach((card, idx) => {
-      card.style.transitionDelay = `${Math.min((idx % 2) * 75, 150)}ms`;
+      card.style.transitionDelay = `${Math.min((idx % 2) * 70, 140)}ms`;
       revealObserver.observe(card);
     });
   } else {
     projects.forEach((card) => card.classList.add("is-revealed"));
   }
 
-  // Cursor halo + opposite/tilt card parallax (keeps native Windows cursor intact)
+  // Cursor halo + spotlight border + counter-parallax (keeps native Windows cursor intact)
   let pointerX = -999;
   let pointerY = -999;
   let auraX = -999;
@@ -356,8 +373,8 @@
     if (cursorAura) {
       const tickAura = () => {
         if (pointerActive) {
-          auraX += (pointerX - auraX) * 0.16;
-          auraY += (pointerY - auraY) * 0.16;
+          auraX += (pointerX - auraX) * 0.14;
+          auraY += (pointerY - auraY) * 0.14;
           cursorAura.style.setProperty("--aura-x", `${auraX.toFixed(1)}px`);
           cursorAura.style.setProperty("--aura-y", `${auraY.toFixed(1)}px`);
           if (!cursorAura.classList.contains("is-hovering")) {
@@ -392,19 +409,24 @@
     });
 
     projects.forEach((card) => {
+      const previewEl = card.querySelector(".preview");
       card.addEventListener(
         "pointermove",
         (e) => {
-          const rect = card.getBoundingClientRect();
-          if (!rect.width || !rect.height) return;
-          const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
-          const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
-          const px = ((e.clientX - rect.left) / rect.width) * 100;
-          const py = ((e.clientY - rect.top) / rect.height) * 100;
-          card.style.setProperty("--mx", Math.max(-1, Math.min(1, nx)).toFixed(3));
-          card.style.setProperty("--my", Math.max(-1, Math.min(1, ny)).toFixed(3));
-          card.style.setProperty("--px", `${Math.max(0, Math.min(100, px)).toFixed(1)}%`);
-          card.style.setProperty("--py", `${Math.max(0, Math.min(100, py)).toFixed(1)}%`);
+          const cardRect = card.getBoundingClientRect();
+          if (cardRect.width && cardRect.height) {
+            const nx = ((e.clientX - cardRect.left) / cardRect.width - 0.5) * 2;
+            const ny = ((e.clientY - cardRect.top) / cardRect.height - 0.5) * 2;
+            card.style.setProperty("--mx", Math.max(-1, Math.min(1, nx)).toFixed(3));
+            card.style.setProperty("--my", Math.max(-1, Math.min(1, ny)).toFixed(3));
+          }
+          if (previewEl) {
+            const pRect = previewEl.getBoundingClientRect();
+            const px = ((e.clientX - pRect.left) / (pRect.width || 1)) * 100;
+            const py = ((e.clientY - pRect.top) / (pRect.height || 1)) * 100;
+            card.style.setProperty("--px", `${px.toFixed(1)}%`);
+            card.style.setProperty("--py", `${py.toFixed(1)}%`);
+          }
         },
         { passive: true }
       );
@@ -415,24 +437,33 @@
     });
   }
 
-  // Subtle ambient micro-stars / glints (whisper-soft in light mode, crisp in dark mode)
+  // Enhanced multi-depth ambient starfield with gentle scroll parallax & occasional shooting star
   if (starCanvas && !prefersReducedMotion) {
     const ctx = starCanvas.getContext("2d");
     if (ctx) {
       let width = 0;
       let height = 0;
       let dpr = 1;
-      const STAR_COUNT = 42;
-      const stars = Array.from({ length: STAR_COUNT }, (_, i) => ({
-        x: Math.random(),
-        y: Math.random(),
-        r: 0.7 + Math.random() * 1.35,
-        vy: -(0.00004 + Math.random() * 0.00007),
-        vx: (Math.random() - 0.5) * 0.00004,
-        phase: Math.random() * Math.PI * 2,
-        speed: 0.012 + Math.random() * 0.018,
-        sparkle: i % 5 === 0,
-      }));
+      const STAR_COUNT = 78;
+      const stars = Array.from({ length: STAR_COUNT }, (_, i) => {
+        const depth = (i % 3) + 1; // 1 = far, 2 = mid, 3 = near
+        const palettePick = i % 7;
+        return {
+          x: Math.random(),
+          y: Math.random(),
+          depth,
+          r: depth === 1 ? 0.55 + Math.random() * 0.45 : depth === 2 ? 0.8 + Math.random() * 0.65 : 1.05 + Math.random() * 0.8,
+          vy: -(0.000025 + depth * 0.00002 + Math.random() * 0.00003),
+          vx: (Math.random() - 0.5) * 0.000028,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.012 + Math.random() * 0.022,
+          sparkle: i % 6 === 0,
+          tint: palettePick === 0 ? "teal" : palettePick <= 2 ? "ice" : "white",
+        };
+      });
+
+      let comet = null;
+      let nextCometAt = performance.now() + 2600;
 
       const resizeStars = () => {
         dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -445,52 +476,61 @@
       resizeStars();
       window.addEventListener("resize", resizeStars, { passive: true });
 
-      const drawStars = () => {
+      const wrapUnit = (val) => ((val % 1) + 1) % 1;
+
+      const drawStars = (now) => {
         if (!document.hidden) {
           ctx.clearRect(0, 0, width, height);
           const isDark = root.getAttribute("data-theme") === "dark";
+          const scrollNorm = (window.scrollY || 0) / Math.max(1, height);
 
           for (const s of stars) {
-            s.x += s.vx;
-            s.y += s.vy;
+            s.x = wrapUnit(s.x + s.vx);
+            s.y = wrapUnit(s.y + s.vy);
             s.phase += s.speed;
 
-            if (s.y < -0.02) s.y = 1.02;
-            if (s.x < -0.02) s.x = 1.02;
-            if (s.x > 1.02) s.x = -0.02;
-
+            const parallaxY = scrollNorm * (s.depth * 0.045);
             let sx = s.x * width;
-            let sy = s.y * height;
+            let sy = wrapUnit(s.y - parallaxY) * height;
+            let boost = 0;
 
-            // Gentle counter-drift near cursor
             if (pointerActive) {
               const dx = sx - pointerX;
               const dy = sy - pointerY;
               const distSq = dx * dx + dy * dy;
-              if (distSq < 22500 && distSq > 1) {
-                const push = (1 - Math.sqrt(distSq) / 150) * 10;
-                sx += (dx / Math.sqrt(distSq)) * push;
-                sy += (dy / Math.sqrt(distSq)) * push;
+              if (distSq < 25600 && distSq > 1) {
+                const dist = Math.sqrt(distSq);
+                const falloff = 1 - dist / 160;
+                const push = falloff * (5 + s.depth * 3);
+                sx += (dx / dist) * push;
+                sy += (dy / dist) * push;
+                boost = falloff * 0.35;
               }
             }
 
-            const twinkle = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(s.phase));
-            const alpha = isDark ? twinkle * 0.48 : twinkle * 0.24;
-            ctx.fillStyle = isDark
-              ? `rgba(94, 234, 212, ${alpha.toFixed(3)})`
-              : `rgba(15, 118, 110, ${alpha.toFixed(3)})`;
+            const twinkle = 0.32 + 0.68 * (0.5 + 0.5 * Math.sin(s.phase));
+            const baseAlpha = isDark ? (0.18 + s.depth * 0.16) * twinkle + boost : 0.2 * twinkle;
+            const alpha = Math.min(0.95, baseAlpha);
+
+            if (isDark) {
+              if (s.tint === "teal") ctx.fillStyle = `rgba(94, 234, 212, ${alpha.toFixed(3)})`;
+              else if (s.tint === "ice") ctx.fillStyle = `rgba(147, 197, 253, ${alpha.toFixed(3)})`;
+              else ctx.fillStyle = `rgba(241, 245, 249, ${alpha.toFixed(3)})`;
+            } else {
+              ctx.fillStyle = `rgba(15, 118, 110, ${alpha.toFixed(3)})`;
+            }
 
             if (s.sparkle) {
-              const arm = s.r * 2.2;
+              const arm = s.r * (isDark ? 2.4 : 2.1);
               ctx.beginPath();
               ctx.moveTo(sx, sy - arm);
-              ctx.lineTo(sx + arm * 0.28, sy - arm * 0.28);
+              ctx.lineTo(sx + arm * 0.26, sy - arm * 0.26);
               ctx.lineTo(sx + arm, sy);
-              ctx.lineTo(sx + arm * 0.28, sy + arm * 0.28);
+              ctx.lineTo(sx + arm * 0.26, sy + arm * 0.26);
               ctx.lineTo(sx, sy + arm);
-              ctx.lineTo(sx - arm * 0.28, sy + arm * 0.28);
+              ctx.lineTo(sx - arm * 0.26, sy + arm * 0.26);
               ctx.lineTo(sx - arm, sy);
-              ctx.lineTo(sx - arm * 0.28, sy - arm * 0.28);
+              ctx.lineTo(sx - arm * 0.26, sy - arm * 0.26);
               ctx.closePath();
               ctx.fill();
             } else {
@@ -498,6 +538,46 @@
               ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
               ctx.fill();
             }
+          }
+
+          // Subtle occasional shooting star in dark mode
+          if (isDark) {
+            if (!comet && now >= nextCometAt) {
+              comet = {
+                x: width * (0.25 + Math.random() * 0.65),
+                y: height * (0.04 + Math.random() * 0.28),
+                vx: -9.5 - Math.random() * 3,
+                vy: 4.5 + Math.random() * 2,
+                life: 0,
+                maxLife: 42,
+              };
+            }
+            if (comet) {
+              comet.x += comet.vx;
+              comet.y += comet.vy;
+              comet.life += 1;
+              const progress = comet.life / comet.maxLife;
+              const alpha = Math.sin(progress * Math.PI) * 0.55;
+              const tailX = comet.x - comet.vx * 5.5;
+              const tailY = comet.y - comet.vy * 5.5;
+              const grad = ctx.createLinearGradient(comet.x, comet.y, tailX, tailY);
+              grad.addColorStop(0, `rgba(224, 242, 254, ${alpha.toFixed(3)})`);
+              grad.addColorStop(0.45, `rgba(94, 234, 212, ${(alpha * 0.55).toFixed(3)})`);
+              grad.addColorStop(1, "rgba(94, 234, 212, 0)");
+              ctx.strokeStyle = grad;
+              ctx.lineWidth = 1.4;
+              ctx.beginPath();
+              ctx.moveTo(comet.x, comet.y);
+              ctx.lineTo(tailX, tailY);
+              ctx.stroke();
+
+              if (comet.life >= comet.maxLife) {
+                comet = null;
+                nextCometAt = now + 5500 + Math.random() * 4500;
+              }
+            }
+          } else {
+            comet = null;
           }
         }
         window.requestAnimationFrame(drawStars);
