@@ -267,15 +267,18 @@
   updateActiveOnScroll();
 
   // ---------- 5. Theme + keyboard shortcuts ----------
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
   const setTheme = (theme) => {
     root.setAttribute("data-theme", theme);
     storage.set("ay_portfolio_theme", theme);
+    if (themeMeta) {
+      themeMeta.setAttribute("content", theme === "dark" ? "#0c1310" : "#eef1ee");
+    }
     const icon = themeToggle?.querySelector(".theme-icon");
     if (icon) icon.textContent = theme === "dark" ? "\u263E" : "\u2600";
   };
 
-  const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-  setTheme(storage.get("ay_portfolio_theme") || (systemDark ? "dark" : "light"));
+  setTheme(storage.get("ay_portfolio_theme") || "light");
 
   const toggleTheme = () => {
     const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
@@ -299,4 +302,207 @@
       lockAllFrames();
     }
   });
+
+  // ---------- 6. Lively Motion: Reveal, Cursor Aura, Card Parallax, Stars & Back-to-Top ----------
+  const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const finePointer = window.matchMedia("(pointer: fine)").matches;
+  const backToTopBtn = document.getElementById("back-to-top");
+  const cursorAura = document.querySelector(".cursor-aura");
+  const starCanvas = document.getElementById("ambient-stars");
+
+  // Back-to-top toggle
+  const syncBackToTop = () => {
+    if (!backToTopBtn) return;
+    const show = window.scrollY > 360;
+    backToTopBtn.hidden = false;
+    backToTopBtn.classList.toggle("is-visible", show);
+  };
+  window.addEventListener("scroll", syncBackToTop, { passive: true });
+  syncBackToTop();
+  backToTopBtn?.addEventListener("click", () => {
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion ? "auto" : "smooth" });
+  });
+
+  // Scroll-reveal for project cards
+  if (!prefersReducedMotion && "IntersectionObserver" in window) {
+    root.classList.add("motion-ready");
+    const revealObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-revealed");
+            revealObserver.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -30px 0px" }
+    );
+    projects.forEach((card, idx) => {
+      card.style.transitionDelay = `${Math.min((idx % 2) * 75, 150)}ms`;
+      revealObserver.observe(card);
+    });
+  } else {
+    projects.forEach((card) => card.classList.add("is-revealed"));
+  }
+
+  // Cursor halo + opposite/tilt card parallax (keeps native Windows cursor intact)
+  let pointerX = -999;
+  let pointerY = -999;
+  let auraX = -999;
+  let auraY = -999;
+  let pointerActive = false;
+
+  if (finePointer && !prefersReducedMotion) {
+    if (cursorAura) {
+      const tickAura = () => {
+        if (pointerActive) {
+          auraX += (pointerX - auraX) * 0.16;
+          auraY += (pointerY - auraY) * 0.16;
+          cursorAura.style.setProperty("--aura-x", `${auraX.toFixed(1)}px`);
+          cursorAura.style.setProperty("--aura-y", `${auraY.toFixed(1)}px`);
+          if (!cursorAura.classList.contains("is-hovering")) {
+            cursorAura.style.transform = `translate3d(${auraX.toFixed(1)}px, ${auraY.toFixed(1)}px, 0) scale(1)`;
+          }
+        }
+        window.requestAnimationFrame(tickAura);
+      };
+      window.requestAnimationFrame(tickAura);
+    }
+
+    const hoverTargets = "a, button, input, .preview, .stack-tag, .filter-btn";
+    document.addEventListener(
+      "pointermove",
+      (e) => {
+        pointerX = e.clientX;
+        pointerY = e.clientY;
+        if (!pointerActive) {
+          auraX = pointerX;
+          auraY = pointerY;
+          pointerActive = true;
+          cursorAura?.classList.add("is-active");
+        }
+        cursorAura?.classList.toggle("is-hovering", Boolean(e.target?.closest?.(hoverTargets)));
+      },
+      { passive: true }
+    );
+
+    document.addEventListener("mouseleave", () => {
+      pointerActive = false;
+      cursorAura?.classList.remove("is-active", "is-hovering");
+    });
+
+    projects.forEach((card) => {
+      card.addEventListener(
+        "pointermove",
+        (e) => {
+          const rect = card.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+          const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+          const px = ((e.clientX - rect.left) / rect.width) * 100;
+          const py = ((e.clientY - rect.top) / rect.height) * 100;
+          card.style.setProperty("--mx", Math.max(-1, Math.min(1, nx)).toFixed(3));
+          card.style.setProperty("--my", Math.max(-1, Math.min(1, ny)).toFixed(3));
+          card.style.setProperty("--px", `${Math.max(0, Math.min(100, px)).toFixed(1)}%`);
+          card.style.setProperty("--py", `${Math.max(0, Math.min(100, py)).toFixed(1)}%`);
+        },
+        { passive: true }
+      );
+      card.addEventListener("pointerleave", () => {
+        card.style.setProperty("--mx", "0");
+        card.style.setProperty("--my", "0");
+      });
+    });
+  }
+
+  // Subtle ambient micro-stars / glints (whisper-soft in light mode, crisp in dark mode)
+  if (starCanvas && !prefersReducedMotion) {
+    const ctx = starCanvas.getContext("2d");
+    if (ctx) {
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      const STAR_COUNT = 42;
+      const stars = Array.from({ length: STAR_COUNT }, (_, i) => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: 0.7 + Math.random() * 1.35,
+        vy: -(0.00004 + Math.random() * 0.00007),
+        vx: (Math.random() - 0.5) * 0.00004,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.012 + Math.random() * 0.018,
+        sparkle: i % 5 === 0,
+      }));
+
+      const resizeStars = () => {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        starCanvas.width = Math.floor(width * dpr);
+        starCanvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+      resizeStars();
+      window.addEventListener("resize", resizeStars, { passive: true });
+
+      const drawStars = () => {
+        if (!document.hidden) {
+          ctx.clearRect(0, 0, width, height);
+          const isDark = root.getAttribute("data-theme") === "dark";
+
+          for (const s of stars) {
+            s.x += s.vx;
+            s.y += s.vy;
+            s.phase += s.speed;
+
+            if (s.y < -0.02) s.y = 1.02;
+            if (s.x < -0.02) s.x = 1.02;
+            if (s.x > 1.02) s.x = -0.02;
+
+            let sx = s.x * width;
+            let sy = s.y * height;
+
+            // Gentle counter-drift near cursor
+            if (pointerActive) {
+              const dx = sx - pointerX;
+              const dy = sy - pointerY;
+              const distSq = dx * dx + dy * dy;
+              if (distSq < 22500 && distSq > 1) {
+                const push = (1 - Math.sqrt(distSq) / 150) * 10;
+                sx += (dx / Math.sqrt(distSq)) * push;
+                sy += (dy / Math.sqrt(distSq)) * push;
+              }
+            }
+
+            const twinkle = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(s.phase));
+            const alpha = isDark ? twinkle * 0.48 : twinkle * 0.24;
+            ctx.fillStyle = isDark
+              ? `rgba(94, 234, 212, ${alpha.toFixed(3)})`
+              : `rgba(15, 118, 110, ${alpha.toFixed(3)})`;
+
+            if (s.sparkle) {
+              const arm = s.r * 2.2;
+              ctx.beginPath();
+              ctx.moveTo(sx, sy - arm);
+              ctx.lineTo(sx + arm * 0.28, sy - arm * 0.28);
+              ctx.lineTo(sx + arm, sy);
+              ctx.lineTo(sx + arm * 0.28, sy + arm * 0.28);
+              ctx.lineTo(sx, sy + arm);
+              ctx.lineTo(sx - arm * 0.28, sy + arm * 0.28);
+              ctx.lineTo(sx - arm, sy);
+              ctx.lineTo(sx - arm * 0.28, sy - arm * 0.28);
+              ctx.closePath();
+              ctx.fill();
+            } else {
+              ctx.beginPath();
+              ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+        window.requestAnimationFrame(drawStars);
+      };
+      window.requestAnimationFrame(drawStars);
+    }
+  }
 })();

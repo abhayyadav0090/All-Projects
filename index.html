@@ -16,6 +16,8 @@
   <script src="script.js" defer></script>
 </head>
 <body>
+  <canvas id="ambient-stars" aria-hidden="true"></canvas>
+  <div class="cursor-aura" aria-hidden="true"></div>
   <a class="skip-link" href="#projects-main">Skip to projects</a>
 
   <div class="page">
@@ -646,6 +648,11 @@
       </div>
     </main>
   </div>
+
+  <!-- Back to Top Control -->
+  <button type="button" id="back-to-top" class="back-to-top" aria-label="Back to top" title="Back to top" hidden>
+    <span aria-hidden="true">&#8593;</span>
+  </button>
 
   <!-- Toast Notification for Clipboard Actions -->
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
