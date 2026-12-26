@@ -92,4 +92,4 @@ The site is served by GitHub Pages from the `main` branch. Push a change to `mai
 
 ## Contact
 
-[GitHub](https://github.com/abhayyadav0090) · [Portfolio](https://abhayyadav0090.github.io/portfolio2/) · [LinkedIn](https://www.linkedin.com/in/abhay-yadav-6923742b5/) · [X](https://x.com/abhayyadav19955)
+[GitHub](https://github.com/abhayyadav0090) · [Portfolio](https://abhayyadav0090.github.io/portfolio2/) · [LinkedIn](https://www.linkedin.com/in/abhayyadav19955/) · [X](https://x.com/abhayyadav19955)
